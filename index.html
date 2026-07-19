@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AoI Mastery Framework — Prototype</title>
+<style>
+  :root{
+    --brand:#4F46E5; --ink:#0f172a; --ink2:#475569; --muted:#94a3b8;
+    --line:#e2e8f0; --surface:#ffffff; --bg:#f1f5f9; --soft:#f8fafc;
+    /* rung sequential ramp (one hue, light -> dark = Emerging -> Leading) */
+    --r0:#c7d2fe; --r1:#818cf8; --r2:#4f46e5; --r3:#3730a3;
+    /* self-direction accent (distinct hue = distinct layer, not a grade) */
+    --sd:#0d9488; --sd-soft:#ccfbf1;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+  header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .top-inner{max-width:1080px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-weight:700;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  .logo .gem{width:20px;height:20px;background:var(--brand);border-radius:5px;transform:rotate(45deg)}
+  .tag{font-size:11px;font-weight:600;color:var(--brand);background:#eef2ff;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.04em}
+  .tabs{margin-left:auto;display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:10px}
+  .tab{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);
+    padding:8px 16px;border-radius:8px;cursor:pointer}
+  .tab.active{background:var(--surface);color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .view{display:none;padding-top:28px}
+  .view.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:18px}
+  h1{font-size:22px;margin:0 0 2px;letter-spacing:-.02em}
+  h2{font-size:16px;margin:0 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--ink2);font-size:13.5px;margin:0}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+  .chip.band{background:#eef2ff;color:var(--brand)}
+  .chip.mover{background:#ecfdf5;color:#047857}
+  .chip.thin{background:#fff7ed;color:#c2410c}
+
+  /* student header */
+  .stu-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .avatar{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#6366f1,#4338ca);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+
+  .kicker{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+
+  /* rung legend */
+  .legend{display:flex;align-items:center;gap:0;margin:2px 0 6px;flex-wrap:wrap}
+  .legend .seg{display:flex;align-items:center;gap:7px;margin-right:16px}
+  .swatch{width:13px;height:13px;border-radius:4px}
+  .legend .lbl{font-size:12px;color:var(--ink2);font-weight:600}
+
+  /* small multiples grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .panel{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft)}
+  .panel .pname{font-size:13.5px;font-weight:700;margin:0 0 2px}
+  .panel .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .rung-now{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:20px;color:#fff}
+  .delta{font-size:11.5px;font-weight:600;color:var(--ink2)}
+  .delta.up{color:#047857}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .spark text{font-size:9.5px;fill:var(--muted);font-weight:600}
+
+  .hero{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(120deg,#eef2ff,#faf5ff);
+    border:1px solid #e0e7ff;border-radius:12px;padding:16px 18px;margin-bottom:18px}
+  .hero .big{font-size:26px;line-height:1}
+  .hero p{margin:0;font-size:13.5px;color:var(--ink2)}
+  .hero strong{color:var(--ink)}
+
+  /* self-direction ladder */
+  .sd-card{border-color:var(--sd-soft)}
+  .ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 6px}
+  .rung-box{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--soft);position:relative}
+  .rung-box .num{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .rung-box .st{font-size:13.5px;font-weight:700;margin-top:2px}
+  .rung-box .desc{font-size:11.5px;color:var(--ink2);margin-top:4px;line-height:1.35}
+  .rung-box.on{background:var(--sd-soft);border-color:var(--sd)}
+  .rung-box.on .st{color:#0f766e}
+  .rung-box .youare{position:absolute;top:-9px;right:10px;background:var(--sd);color:#fff;font-size:9.5px;
+    font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.04em}
+  .sd-path{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:8px}
+  .sd-dot{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border:1px solid var(--line);
+    padding:3px 9px;border-radius:20px;font-weight:600}
+  .privacy{display:flex;gap:9px;align-items:flex-start;background:var(--soft);border:1px dashed var(--line);
+    border-radius:10px;padding:11px 13px;font-size:12.5px;color:var(--ink2);margin-top:12px}
+
+  .footnote{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--ink2);margin-top:4px}
+  .footnote .sep{color:var(--brand);font-weight:700}
+
+  /* teacher panel */
+  .split{display:grid;grid-template-columns:230px 1fr;gap:18px}
+  .roster{list-style:none;margin:0;padding:0}
+  .roster li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;
+    font-size:13.5px;font-weight:600;border:1px solid transparent}
+  .roster li:hover{background:var(--soft)}
+  .roster li.sel{background:#eef2ff;border-color:#c7d2fe;color:var(--brand)}
+  .roster .st-av{width:30px;height:30px;border-radius:9px;background:#e0e7ff;color:var(--brand);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px}
+  .roster .done{margin-left:auto;font-size:11px;font-weight:700;color:#047857}
+  .roster .pend{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted)}
+
+  .context{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:13px 15px;margin-bottom:18px}
+  .context .ck{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+  .credit-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .credit-chip{font-size:11.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    padding:5px 9px;color:var(--ink2)}
+  .credit-chip b{color:var(--ink);font-weight:700}
+
+  .comp-row{padding:14px 0;border-bottom:1px solid var(--line)}
+  .comp-row:last-of-type{border-bottom:0}
+  .comp-row .cname{font-size:14px;font-weight:700;margin-bottom:2px}
+  .comp-row .cdef{font-size:12px;color:var(--muted);margin-bottom:9px}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .seg button{border:1px solid var(--line);background:var(--surface);font:inherit;font-size:12.5px;font-weight:600;
+    color:var(--ink2);padding:9px 6px;border-radius:9px;cursor:pointer;transition:.12s}
+  .seg button:hover{border-color:var(--brand)}
+  .seg button.on{color:#fff;border-color:transparent}
+  .seg button.on[data-r="0"]{background:var(--r0);color:#3730a3}
+  .seg button.on[data-r="1"]{background:var(--r1)}
+  .seg button.on[data-r="2"]{background:var(--r2)}
+  .seg button.on[data-r="3"]{background:var(--r3)}
+
+  .sd-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+  .sd-picker button{border:1px solid var(--line);background:var(--surface);font:inherit;font-size:12.5px;font-weight:600;
+    color:var(--ink2);padding:9px 6px;border-radius:9px;cursor:pointer}
+  .sd-picker button.on{background:var(--sd);color:#fff;border-color:transparent}
+  label.fld{display:block;font-size:13px;font-weight:700;margin:18px 0 6px}
+  .noteflag{font-size:11.5px;font-weight:600;color:var(--sd);background:var(--sd-soft);padding:2px 8px;border-radius:6px;margin-left:6px}
+  textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font:inherit;font-size:13.5px;
+    resize:vertical;min-height:66px;color:var(--ink)}
+  textarea:focus{outline:2px solid #c7d2fe;border-color:var(--brand)}
+  .save-row{display:flex;align-items:center;gap:14px;margin-top:18px}
+  .btn{background:var(--brand);color:#fff;border:0;font:inherit;font-size:14px;font-weight:600;padding:11px 22px;
+    border-radius:10px;cursor:pointer}
+  .btn:hover{background:#4338ca}
+  .hint{font-size:12.5px;color:var(--muted)}
+  .note-box{font-size:12px;color:var(--ink2);background:#fffbeb;border:1px solid #fde68a;border-radius:9px;
+    padding:9px 12px;margin-top:6px}
+  @media(max-width:720px){.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-palette="#c7d2fe,#818cf8,#4f46e5,#3730a3">
+<header class="top">
+  <div class="top-inner">
+    <div class="logo"><span class="gem"></span> Sprint OS</div>
+    <span class="tag">Mastery Framework · prototype</span>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-view="student" role="tab">Student — Growth as an Innovator</button>
+      <button class="tab" data-view="teacher" role="tab">Teacher — Sprint-Close Panel</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ================= STUDENT VIEW ================= -->
+  <section class="view active" id="student">
+
+    <div class="card">
+      <div class="stu-head">
+        <div class="avatar">AC</div>
+        <div style="flex:1">
+          <h1>Ava Chen</h1>
+          <p class="sub">Grade 8 · 4 sprints completed this year</p>
+        </div>
+        <span class="chip band">Middle School bar</span>
+      </div>
+    </div>
+
+    <p class="kicker">Growth as an Innovator</p>
+
+    <div class="hero">
+      <div class="big">🌱</div>
+      <p><strong>Your biggest growth this year: Inquiry &amp; Evidence.</strong> You went from <em>Building</em> to
+      <em>Leading</em> — you started checking whether your sources could be trusted, and by By Design you were catching
+      when two sources disagreed and digging until you knew which was right. Nice.</p>
+    </div>
+
+    <div class="card">
+      <h2>Your five competencies, sprint by sprint</h2>
+      <p class="sub" style="margin-bottom:14px">Each sprint, your teacher marks how you did on the same five skills.
+        Watching them over time shows how you're growing as an innovator — not a grade, a growth story.</p>
+
+      <div class="legend" aria-label="Rungs from lowest to highest">
+        <span class="seg"><span class="swatch" style="background:var(--r0)"></span><span class="lbl">Emerging</span></span>
+        <span class="seg"><span class="swatch" style="background:var(--r1)"></span><span class="lbl">Building</span></span>
+        <span class="seg"><span class="swatch" style="background:var(--r2)"></span><span class="lbl">Applying <span style="font-weight:400;color:var(--muted)">· on-grade target</span></span></span>
+        <span class="seg"><span class="swatch" style="background:var(--r3)"></span><span class="lbl">Leading</span></span>
+      </div>
+
+      <div class="grid" id="sparks"></div>
+    </div>
+
+    <div class="card sd-card">
+      <h2>Your Self-Direction journey</h2>
+      <p class="sub">This one isn't scored and it's not a grade. It just tracks how much you're taking the wheel on
+        your own learning — and it's meant to keep climbing.</p>
+      <div class="ladder" id="ladder"></div>
+      <div class="sd-path" id="sdpath"><span style="font-weight:700;color:var(--ink)">Your path:</span></div>
+      <div class="privacy">
+        <span>🔒</span>
+        <span>Your teacher also keeps short private coaching notes about your self-direction to help plan how to
+          support you. Those notes are for teachers and advisors — you won't see them here, and they never affect a grade.</span>
+      </div>
+    </div>
+
+    <div class="footnote">
+      <span class="sep">›</span>
+      <span>A rung going up is a <strong style="color:var(--ink)">discovery, not a trophy</strong> — it means you learned
+        something about how you work. This whole page is <strong style="color:var(--ink)">separate from your course grades</strong>,
+        which live on your My&nbsp;Mastery page.</span>
+    </div>
+  </section>
+
+  <!-- ================= TEACHER VIEW ================= -->
+  <section class="view" id="teacher">
+
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div>
+          <h1 style="font-size:19px">Sprint close · By Design — F26 · Group&nbsp;1</h1>
+          <p class="sub">Defense day · rate each student's five Innovator Competencies + set their Self-Direction stage.
+            One screen per student, about two minutes each.</p>
+        </div>
+        <span class="chip band" style="margin-left:auto">2 of 4 done</span>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card" style="padding:12px">
+        <p class="kicker" style="margin:6px 8px 10px">Team roster</p>
+        <ul class="roster" id="roster"></ul>
+      </div>
+
+      <div class="card" id="panel"><!-- filled by JS --></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const RUNGS = ["Emerging","Building","Applying","Leading"];
+const RUNG_COLORS = ["var(--r0)","var(--r1)","var(--r2)","var(--r3)"];
+const RUNG_TEXT = ["#3730a3","#fff","#fff","#fff"];
+const SPRINTS = ["Public Record","Play Tested","Living Systems","By Design"];
+const COMPS = [
+  {key:"pf", name:"Problem Framing"},
+  {key:"ie", name:"Inquiry & Evidence"},
+  {key:"di", name:"Design & Iteration"},
+  {key:"cl", name:"Collaboration & Leadership"},
+  {key:"cd", name:"Communication & Defense"},
+];
+// Ava's rungs across the 4 sprints (0..3)
+const AVA = {
+  pf:[1,1,2,2], ie:[1,2,2,3], di:[0,1,2,2], cl:[1,1,1,2], cd:[2,2,2,3],
+  sd:[0,1,1,2] // self-direction stage per sprint
+};
+const SD_STAGES = [
+  {name:"Dependent",   desc:"Needs clear steps and check-ins."},
+  {name:"Interested",  desc:"Motivated; runs with a clear plan."},
+  {name:"Involved",    desc:"Co-owns the work; sets some direction."},
+  {name:"Self-Directed",desc:"Sets own goals; teacher is a resource."},
+];
+
+/* ---------- Student: small-multiple sparklines ---------- */
+function spark(vals){
+  const W=300,H=78,padL=6,padR=6,padT=10,padB=16;
+  const iw=W-padL-padR, ih=H-padT-padB;
+  const x=i=> padL + (iw*(i/(vals.length-1)));
+  const y=v=> padT + ih*(1-(v/3));
+  // rung gridlines
+  let grid="";
+  for(let r=0;r<4;r++){const yy=y(r);grid+=`<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;}
+  // connecting line
+  let d="";vals.forEach((v,i)=>{d+=(i?"L":"M")+x(i)+" "+y(v)+" ";});
+  const line=`<path d="${d}" fill="none" stroke="var(--r2)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // dots
+  let dots="";vals.forEach((v,i)=>{
+    const last=i===vals.length-1;
+    dots+=`<circle cx="${x(i)}" cy="${y(v)}" r="${last?6:5}" fill="${RUNG_COLORS[v]}" stroke="#fff" stroke-width="2"/>`;
+  });
+  // sprint labels (abbrev)
+  let labs="";SPRINTS.forEach((s,i)=>{
+    const ab=s.split(" ").map(w=>w[0]).join("");
+    labs+=`<text x="${x(i)}" y="${H-3}" text-anchor="middle">${ab}</text>`;
+  });
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rung per sprint">${grid}${line}${dots}${labs}</svg>`;
+}
+function renderSparks(){
+  const host=document.getElementById("sparks");
+  host.innerHTML = COMPS.map(c=>{
+    const v=AVA[c.key]; const now=v[v.length-1]; const first=v[0]; const d=now-first;
+    const deltaTxt = d>0? `▲ up ${d} rung${d>1?"s":""} since ${SPRINTS[0].split(" ")[0]}` : (d<0?`▼ down ${-d}`:"— steady");
+    const thin = c.key==="cl";
+    return `<div class="panel">
+      <div class="prow">
+        <div>
+          <p class="pname">${c.name}</p>
+          <span class="delta ${d>0?'up':''}">${deltaTxt}</span>
+        </div>
+        <span class="rung-now" style="background:${RUNG_COLORS[now]};color:${RUNG_TEXT[now]}">${RUNGS[now]}</span>
+      </div>
+      ${spark(v)}
+      ${thin?'<div style="margin-top:8px"><span class="chip thin">Still building — your growth edge</span></div>':''}
+    </div>`;
+  }).join("");
+}
+
+/* ---------- Student: self-direction ladder ---------- */
+function renderLadder(){
+  const now=AVA.sd[AVA.sd.length-1];
+  document.getElementById("ladder").innerHTML = SD_STAGES.map((s,i)=>`
+    <div class="rung-box ${i===now?'on':''}">
+      ${i===now?'<span class="youare">You’re here</span>':''}
+      <div class="num">Stage ${i+1}</div>
+      <div class="st">${s.name}</div>
+      <div class="desc">${s.desc}</div>
+    </div>`).join("");
+  const path=document.getElementById("sdpath");
+  path.innerHTML = '<span style="font-weight:700;color:var(--ink)">Your path:</span> ' +
+    AVA.sd.map((st,i)=>`<span class="sd-dot">${SPRINTS[i].split(" ")[0]} · ${SD_STAGES[st].name}</span>`).join('<span style="color:var(--muted)">→</span>');
+}
+
+/* ---------- Teacher: sprint-close panel ---------- */
+const ROSTER = [
+  {id:"marcus", name:"Marcus Rivera", init:"MR", done:false},
+  {id:"ava",    name:"Ava Chen",      init:"AC", done:true},
+  {id:"jaylen", name:"Jaylen Brooks", init:"JB", done:false},
+  {id:"zoe",    name:"Zoe Park",      init:"ZP", done:true},
+];
+// per-student working state (in memory only)
+const STATE = {
+  marcus:{pf:null,ie:null,di:null,cl:null,cd:null,sd:null,note:""},
+  ava:{pf:2,ie:3,di:2,cl:2,cd:3,sd:2,note:"Proposed the team's client-interview plan without being asked."},
+  jaylen:{pf:null,ie:null,di:null,cl:null,cd:null,sd:null,note:""},
+  zoe:{pf:2,ie:2,di:3,cl:2,cd:2,sd:1,note:"Strong maker; still hands off the talking to teammates at defense."},
+};
+// By Design's sprint-specific (credit) competencies — already scored during the sprint
+const CREDIT = [
+  ["Opportunity & Client Understanding","Proficient"],
+  ["Prototyping & Iteration","Distinguished"],
+  ["Business Model & Pricing","Developing"],
+  ["Pitch & Defense","Proficient"],
+];
+let current="marcus";
+
+function renderRoster(){
+  document.getElementById("roster").innerHTML = ROSTER.map(s=>`
+    <li class="${s.id===current?'sel':''}" data-id="${s.id}">
+      <span class="st-av">${s.init}</span> ${s.name.split(" ")[0]}
+      ${s.done?'<span class="done">✓ done</span>':'<span class="pend">pending</span>'}
+    </li>`).join("");
+}
+function renderPanel(){
+  const s = ROSTER.find(r=>r.id===current);
+  const st = STATE[current];
+  const comps = COMPS.map(c=>`
+    <div class="comp-row">
+      <div class="cname">${c.name}</div>
+      <div class="seg" data-comp="${c.key}">
+        ${RUNGS.map((r,i)=>`<button data-r="${i}" class="${st[c.key]===i?'on':''}">${r}</button>`).join("")}
+      </div>
+    </div>`).join("");
+  const sd = `<div class="sd-picker" data-comp="sd">
+      ${SD_STAGES.map((x,i)=>`<button data-r="${i}" class="${st.sd===i?'on':''}">${x.name}</button>`).join("")}
+    </div>`;
+  document.getElementById("panel").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+      <div class="avatar" style="width:44px;height:44px;font-size:17px">${s.init}</div>
+      <div><h2 style="font-size:17px">${s.name}</h2><p class="sub">Grade 9 · By Design, Group 1</p></div>
+    </div>
+
+    <div class="context">
+      <p class="ck">Informed by this sprint's evidence · credit competencies already scored</p>
+      <div class="credit-chips">
+        ${CREDIT.map(c=>`<span class="credit-chip">${c[0]} · <b>${c[1]}</b></span>`).join("")}
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin:9px 0 0">Those feed the course credit. The five below are a
+        separate, holistic read of how ${s.name.split(" ")[0]} is growing as an innovator — they don't change the grade.</p>
+    </div>
+
+    <p class="kicker" style="margin-bottom:2px">The five Innovator Competencies · Emerging → Leading</p>
+    ${comps}
+
+    <label class="fld">Self-Direction stage <span class="noteflag">tracked, not scored</span></label>
+    ${sd}
+
+    <label class="fld">Coaching note <span class="noteflag">🔒 teacher &amp; advisor only — students never see this</span></label>
+    <textarea placeholder="One or two sentences on ${s.name.split(" ")[0]}'s self-direction this sprint…">${st.note}</textarea>
+    <div class="note-box">This note travels with ${s.name.split(" ")[0]}'s growth record to help advisement — it is never shown to the student and never affects a grade.</div>
+
+    <div class="save-row">
+      <button class="btn" id="saveBtn">Save &amp; next student ›</button>
+      <span class="hint">≈ 2 minutes · folded into defense sign-off</span>
+    </div>`;
+}
+
+/* ---------- events ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById(t.dataset.view).classList.add("active");
+}));
+document.getElementById("roster").addEventListener("click",e=>{
+  const li=e.target.closest("li"); if(!li)return;
+  current=li.dataset.id; renderRoster(); renderPanel();
+});
+document.getElementById("panel").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-r]");
+  if(b){
+    const group=b.parentElement.dataset.comp;
+    STATE[current][group]=+b.dataset.r;
+    b.parentElement.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    return;
+  }
+  if(e.target.id==="saveBtn"){
+    const s=ROSTER.find(r=>r.id===current); s.done=true;
+    const next=ROSTER.find(r=>!r.done);
+    if(next){current=next.id;}
+    renderRoster();
+    document.querySelector('.view.active .chip.band').textContent = ROSTER.filter(r=>r.done).length+" of 4 done";
+    renderPanel();
+  }
+});
+document.getElementById("panel").addEventListener("input",e=>{
+  if(e.target.tagName==="TEXTAREA"){STATE[current].note=e.target.value;}
+});
+
+renderSparks(); renderLadder(); renderRoster(); renderPanel();
+</script>
+</body>
+</html>
